@@ -18,7 +18,6 @@
       "appleTeamId": "3TH63SHTY2",
       "entitlements": {
         "com.apple.security.application-groups": [
-          "group.works.lucidsoft.mori",
           "group.works.lucidsoft.mori"
         ]
       },
