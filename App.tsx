@@ -8,10 +8,10 @@ import {
   Pressable,
   TextInput,
   ScrollView,
+  SafeAreaView,
   useWindowDimensions,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 let ExtensionStorage: any = null;
 try {
@@ -82,7 +82,6 @@ function AppContent() {
   const [loading, setLoading] = useState(true);
   const monthRef = useRef<TextInput>(null);
   const dayRef = useRef<TextInput>(null);
-  const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const dotSize = Math.floor((width - 48) / COLS);
 
@@ -188,13 +187,10 @@ function AppContent() {
   const percentLived = ((weeksLived / TOTAL_WEEKS) * 100).toFixed(1);
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
       <ScrollView
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
-        ]}
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -232,16 +228,12 @@ function AppContent() {
           <Text style={styles.resetText}>change birth date</Text>
         </Pressable>
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 
 export default function App() {
-  return (
-    <SafeAreaProvider>
-      <AppContent />
-    </SafeAreaProvider>
-  );
+  return <AppContent />;
 }
 
 const styles = StyleSheet.create({
