@@ -9,6 +9,8 @@ import {
   TextInput,
   ScrollView,
   SafeAreaView,
+  Modal,
+  Linking,
   useWindowDimensions,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -25,6 +27,15 @@ const APP_GROUP = "group.works.lucidsoft.mori";
 const TOTAL_LIFE_YEARS = 80;
 const TOTAL_WEEKS = TOTAL_LIFE_YEARS * 52;
 const COLS = 52;
+const SAFEGUARDING_THRESHOLD_WEEKS = 260;
+
+const SAFEGUARDING_LINKS = [
+  { name: "Samaritans (UK)", url: "https://www.samaritans.org", phone: "116 123", tel: "tel:116123" },
+  { name: "Mind (UK)", url: "https://www.mind.org.uk" },
+  { name: "Crisis Text Line (US)", url: "https://www.crisistextline.org" },
+  { name: "Beyond Blue (AU)", url: "https://www.beyondblue.org.au" },
+  { name: "Find help in your country", url: "https://www.iasp.info/resources/Crisis_Centres/" },
+];
 
 function getWeeksLived(birthDate: Date): number {
   const now = new Date();
@@ -78,6 +89,60 @@ function DotGrid({
   );
 }
 
+function SafeguardingModal({
+  visible,
+  onClose,
+}: {
+  visible: boolean;
+  onClose: () => void;
+}) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent} accessibilityViewIsModal={true}>
+          <Text style={styles.modalTitle} accessibilityRole="header">
+            you're not alone
+          </Text>
+          <Text style={styles.modalBody}>
+            This app is designed to put life's brevity into perspective. We know
+            that can bring up difficult feelings — especially when the numbers
+            feel close. If you're struggling, please reach out. You don't have to
+            face this alone.
+          </Text>
+          <Text style={styles.modalSectionTitle}>support resources</Text>
+          {SAFEGUARDING_LINKS.map((link) => (
+            <View key={link.name} style={styles.modalLinkRow}>
+              <Pressable
+                onPress={() => Linking.openURL(link.url)}
+                accessibilityRole="link"
+                accessibilityLabel={`${link.name} website`}
+              >
+                <Text style={styles.modalLinkText}>{link.name}</Text>
+              </Pressable>
+              {link.tel && (
+                <Pressable
+                  onPress={() => Linking.openURL(link.tel!)}
+                  accessibilityRole="link"
+                  accessibilityLabel={`Call ${link.name} at ${link.phone}`}
+                >
+                  <Text style={styles.modalPhoneText}>{link.phone}</Text>
+                </Pressable>
+              )}
+            </View>
+          ))}
+          <Pressable
+            style={styles.modalCloseButton}
+            onPress={onClose}
+            accessibilityRole="button"
+          >
+            <Text style={styles.modalCloseText}>Close</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 function AppContent() {
   const [birthDate, setBirthDate] = useState<Date | null>(null);
   const [showSetup, setShowSetup] = useState(false);
@@ -85,6 +150,7 @@ function AppContent() {
   const [monthInput, setMonthInput] = useState("");
   const [dayInput, setDayInput] = useState("");
   const [loading, setLoading] = useState(true);
+  const [showSafeguarding, setShowSafeguarding] = useState(false);
   const monthRef = useRef<TextInput>(null);
   const dayRef = useRef<TextInput>(null);
   const { width } = useWindowDimensions();
@@ -107,6 +173,21 @@ function AppContent() {
       });
   }, []);
 
+  useEffect(() => {
+    if (!birthDate || showSetup) return;
+    const weeksLived = getWeeksLived(birthDate);
+    const weeksRemaining = Math.max(0, TOTAL_WEEKS - weeksLived);
+    if (weeksRemaining >= SAFEGUARDING_THRESHOLD_WEEKS) return;
+    AsyncStorage.getItem("hasSeenSafeguardingModal").then((val) => {
+      if (!val) setShowSafeguarding(true);
+    });
+  }, [birthDate, showSetup]);
+
+  const dismissSafeguarding = useCallback(() => {
+    setShowSafeguarding(false);
+    AsyncStorage.setItem("hasSeenSafeguardingModal", "true");
+  }, []);
+
   const saveBirthDate = useCallback(() => {
     const y = parseInt(yearInput);
     const m = parseInt(monthInput);
@@ -120,6 +201,7 @@ function AppContent() {
     setBirthDate(date);
     setShowSetup(false);
     AsyncStorage.setItem("birthDate", timestamp.toString());
+    AsyncStorage.removeItem("hasSeenSafeguardingModal");
 
     if (ExtensionStorage && Platform.OS === "ios") {
       const storage = new ExtensionStorage(APP_GROUP);
@@ -259,7 +341,19 @@ function AppContent() {
         >
           <Text style={styles.resetText}>change birth date</Text>
         </Pressable>
+        <Pressable
+          style={styles.supportButton}
+          onPress={() => setShowSafeguarding(true)}
+          accessibilityRole="button"
+          accessibilityHint="Opens support and mental health resources"
+        >
+          <Text style={styles.supportText}>support resources</Text>
+        </Pressable>
       </ScrollView>
+      <SafeguardingModal
+        visible={showSafeguarding}
+        onClose={dismissSafeguarding}
+      />
     </SafeAreaView>
   );
 }
@@ -389,5 +483,79 @@ const styles = StyleSheet.create({
     color: "#333",
     fontSize: 11,
     letterSpacing: 1,
+  },
+  supportButton: {
+    marginTop: 12,
+    padding: 12,
+  },
+  supportText: {
+    color: "#444",
+    fontSize: 11,
+    letterSpacing: 1,
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0, 0, 0, 0.85)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  modalContent: {
+    backgroundColor: "#1a1a1a",
+    borderRadius: 16,
+    padding: 28,
+    width: "100%",
+    maxWidth: 400,
+  },
+  modalTitle: {
+    fontSize: 22,
+    fontWeight: "300",
+    color: "#e8e8e8",
+    letterSpacing: 2,
+    textTransform: "lowercase",
+    marginBottom: 16,
+  },
+  modalBody: {
+    fontSize: 14,
+    lineHeight: 22,
+    color: "#999",
+    marginBottom: 24,
+  },
+  modalSectionTitle: {
+    fontSize: 11,
+    color: "#666",
+    letterSpacing: 2,
+    textTransform: "lowercase",
+    marginBottom: 16,
+  },
+  modalLinkRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#222",
+  },
+  modalLinkText: {
+    fontSize: 14,
+    color: "#e8e8e8",
+  },
+  modalPhoneText: {
+    fontSize: 13,
+    color: "#888",
+    fontVariant: ["tabular-nums"],
+  },
+  modalCloseButton: {
+    marginTop: 24,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: "#333",
+    borderRadius: 8,
+    alignItems: "center",
+  },
+  modalCloseText: {
+    color: "#e8e8e8",
+    fontSize: 14,
+    letterSpacing: 2,
   },
 });
