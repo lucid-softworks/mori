@@ -110,7 +110,7 @@ function AppContent() {
     const y = parseInt(yearInput);
     const m = parseInt(monthInput);
     const d = parseInt(dayInput);
-    if (!y || !m || !d || y < 1900 || y > 2025 || m < 1 || m > 12 || d < 1 || d > 31)
+    if (!y || !m || !d || y < 1900 || y > new Date().getFullYear() || m < 1 || m > 12 || d < 1 || d > 31)
       return;
 
     const date = new Date(y, m - 1, d);
