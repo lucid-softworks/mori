@@ -133,8 +133,8 @@ function AppContent() {
     return (
       <View style={styles.container}>
         <StatusBar style="light" />
-        <Text style={styles.title}>memento mori</Text>
-        <Text style={styles.subtitle}>remember, you will die.</Text>
+        <Text style={styles.title} accessibilityRole="header">memento mori</Text>
+        <Text style={styles.subtitle} accessibilityRole="header">remember, you will die.</Text>
         <Text style={styles.prompt}>enter your birth date</Text>
         <View style={styles.dateInputRow}>
           <TextInput
@@ -149,8 +149,9 @@ function AppContent() {
               if (t.length === 4) monthRef.current?.focus();
             }}
             returnKeyType="next"
+            accessibilityLabel="Birth year"
           />
-          <Text style={styles.dateSeparator}>/</Text>
+          <Text style={styles.dateSeparator} importantForAccessibility="no">/</Text>
           <TextInput
             ref={monthRef}
             style={[styles.dateInput, styles.dateInputSmall]}
@@ -164,8 +165,9 @@ function AppContent() {
               if (t.length === 2) dayRef.current?.focus();
             }}
             returnKeyType="next"
+            accessibilityLabel="Birth month"
           />
-          <Text style={styles.dateSeparator}>/</Text>
+          <Text style={styles.dateSeparator} importantForAccessibility="no">/</Text>
           <TextInput
             ref={dayRef}
             style={[styles.dateInput, styles.dateInputSmall]}
@@ -177,9 +179,15 @@ function AppContent() {
             onChangeText={setDayInput}
             returnKeyType="done"
             onSubmitEditing={saveBirthDate}
+            accessibilityLabel="Birth day"
           />
         </View>
-        <Pressable style={styles.button} onPress={saveBirthDate}>
+        <Pressable
+          style={styles.button}
+          onPress={saveBirthDate}
+          accessibilityRole="button"
+          accessibilityHint="Saves your birth date and shows your life grid"
+        >
           <Text style={styles.buttonText}>begin</Text>
         </Pressable>
       </View>
@@ -198,8 +206,12 @@ function AppContent() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <Text style={styles.title}>memento mori</Text>
-          <Text style={styles.stats}>
+          <Text style={styles.title} accessibilityRole="header">memento mori</Text>
+          <Text
+            style={styles.stats}
+            accessibilityRole="text"
+            accessibilityLabel={`${weeksLived.toLocaleString()} weeks lived, ${weeksRemaining.toLocaleString()} remaining`}
+          >
             {weeksLived.toLocaleString()} weeks lived{" "}
             <Text style={styles.statsLight}>
               / {weeksRemaining.toLocaleString()} remaining
@@ -207,10 +219,15 @@ function AppContent() {
           </Text>
           <Text style={styles.percent}>{percentLived}%</Text>
         </View>
-        <View style={styles.grid}>
+        <View
+          style={styles.grid}
+          accessible={true}
+          accessibilityLabel={`Life grid. ${weeksLived.toLocaleString()} weeks lived out of ${TOTAL_WEEKS.toLocaleString()}. ${percentLived} percent complete.`}
+          importantForAccessibility="yes"
+        >
           <DotGrid weeksLived={weeksLived} totalWeeks={TOTAL_WEEKS} dotSize={dotSize} />
         </View>
-        <View style={styles.legend}>
+        <View style={styles.legend} importantForAccessibility="no" accessible={false}>
           <View style={styles.legendItem}>
             <View style={[styles.legendDot, styles.dotLived]} />
             <Text style={styles.legendText}>lived</Text>
@@ -228,6 +245,8 @@ function AppContent() {
             setMonthInput("");
             setDayInput("");
           }}
+          accessibilityRole="button"
+          accessibilityHint="Returns to the birth date entry screen"
         >
           <Text style={styles.resetText}>change birth date</Text>
         </Pressable>
