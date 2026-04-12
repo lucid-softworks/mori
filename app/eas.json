@@ -13,6 +13,12 @@
     },
     "production": {
       "autoIncrement": true
+    },
+    "production-local": {
+      "autoIncrement": true,
+      "ios": {
+        "buildConfiguration": "Release"
+      }
     }
   },
   "submit": {
