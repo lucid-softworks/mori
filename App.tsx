@@ -7,10 +7,11 @@ import {
   Platform,
   Pressable,
   TextInput,
-  Dimensions,
   ScrollView,
+  useWindowDimensions,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
 
 let ExtensionStorage: any = null;
 try {
@@ -22,8 +23,6 @@ const APP_GROUP = "group.works.lucidsoft.mori";
 const TOTAL_LIFE_YEARS = 80;
 const TOTAL_WEEKS = TOTAL_LIFE_YEARS * 52;
 const COLS = 52;
-const SCREEN_WIDTH = Dimensions.get("window").width;
-const DOT_SIZE = Math.floor((SCREEN_WIDTH - 48) / COLS);
 
 function getWeeksLived(birthDate: Date): number {
   const now = new Date();
@@ -34,9 +33,11 @@ function getWeeksLived(birthDate: Date): number {
 function DotGrid({
   weeksLived,
   totalWeeks,
+  dotSize,
 }: {
   weeksLived: number;
   totalWeeks: number;
+  dotSize: number;
 }) {
   const rows = Math.ceil(totalWeeks / COLS);
   const rowElements = [];
@@ -51,7 +52,12 @@ function DotGrid({
         <View
           key={col}
           style={[
-            styles.dot,
+            {
+              width: dotSize - 1,
+              height: dotSize - 1,
+              borderRadius: dotSize / 2,
+              margin: 0.5,
+            },
             lived ? styles.dotLived : styles.dotRemaining,
           ]}
         />
@@ -67,7 +73,7 @@ function DotGrid({
   return <>{rowElements}</>;
 }
 
-export default function App() {
+function AppContent() {
   const [birthDate, setBirthDate] = useState<Date | null>(null);
   const [showSetup, setShowSetup] = useState(false);
   const [yearInput, setYearInput] = useState("");
@@ -76,6 +82,9 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const monthRef = useRef<TextInput>(null);
   const dayRef = useRef<TextInput>(null);
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const dotSize = Math.floor((width - 48) / COLS);
 
   useEffect(() => {
     AsyncStorage.getItem("birthDate").then((val) => {
@@ -182,7 +191,10 @@ export default function App() {
     <View style={styles.container}>
       <StatusBar style="light" />
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
@@ -196,7 +208,7 @@ export default function App() {
           <Text style={styles.percent}>{percentLived}%</Text>
         </View>
         <View style={styles.grid}>
-          <DotGrid weeksLived={weeksLived} totalWeeks={TOTAL_WEEKS} />
+          <DotGrid weeksLived={weeksLived} totalWeeks={TOTAL_WEEKS} dotSize={dotSize} />
         </View>
         <View style={styles.legend}>
           <View style={styles.legendItem}>
@@ -224,6 +236,14 @@ export default function App() {
   );
 }
 
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
+
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -233,8 +253,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     alignItems: "center",
-    paddingTop: 70,
-    paddingBottom: 40,
   },
   header: {
     alignItems: "center",
@@ -279,12 +297,6 @@ const styles = StyleSheet.create({
   },
   dotRow: {
     flexDirection: "row",
-  },
-  dot: {
-    width: DOT_SIZE - 1,
-    height: DOT_SIZE - 1,
-    borderRadius: DOT_SIZE / 2,
-    margin: 0.5,
   },
   dotLived: {
     backgroundColor: "rgba(255, 255, 255, 0.8)",
