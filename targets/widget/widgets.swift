@@ -35,8 +35,9 @@ struct MoriProvider: TimelineProvider {
         if let birthTimestamp = defaults?.double(forKey: "birthDate"), birthTimestamp > 0 {
             let birthDate = Date(timeIntervalSince1970: birthTimestamp)
             let now = Date()
-            let components = Calendar.current.dateComponents([.weekOfYear], from: birthDate, to: now)
-            weeksLived = max(0, min(components.weekOfYear ?? 0, totalWeeks))
+            let diff = now.timeIntervalSince(birthDate)
+            let weeks = Int(diff / (7 * 24 * 60 * 60))
+            weeksLived = max(0, min(weeks, totalWeeks))
         }
 
         return MoriEntry(date: Date(), weeksLived: weeksLived, totalWeeks: totalWeeks)
