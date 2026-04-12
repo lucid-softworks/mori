@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { StatusBar } from "expo-status-bar";
 import {
   StyleSheet,
@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Canvas, Circle, vec } from "@shopify/react-native-skia";
 
 let ExtensionStorage: any = null;
 try {
@@ -30,6 +31,9 @@ function getWeeksLived(birthDate: Date): number {
   return Math.max(0, Math.floor(diff / (7 * 24 * 60 * 60 * 1000)));
 }
 
+const LIVED_COLOR = "rgba(255, 255, 255, 0.8)";
+const REMAINING_COLOR = "rgba(255, 255, 255, 0.08)";
+
 function DotGrid({
   weeksLived,
   totalWeeks,
@@ -40,37 +44,37 @@ function DotGrid({
   dotSize: number;
 }) {
   const rows = Math.ceil(totalWeeks / COLS);
-  const rowElements = [];
+  const radius = (dotSize - 1) / 2;
+  const canvasWidth = COLS * dotSize;
+  const canvasHeight = rows * dotSize;
 
-  for (let row = 0; row < rows; row++) {
-    const dots = [];
-    for (let col = 0; col < COLS; col++) {
-      const week = row * COLS + col;
-      if (week >= totalWeeks) break;
-      const lived = week < weeksLived;
-      dots.push(
-        <View
-          key={col}
-          style={[
-            {
-              width: dotSize - 1,
-              height: dotSize - 1,
-              borderRadius: dotSize / 2,
-              margin: 0.5,
-            },
-            lived ? styles.dotLived : styles.dotRemaining,
-          ]}
-        />
-      );
+  const dots = useMemo(() => {
+    const elements = [];
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < COLS; col++) {
+        const week = row * COLS + col;
+        if (week >= totalWeeks) break;
+        const cx = col * dotSize + radius + 0.5;
+        const cy = row * dotSize + radius + 0.5;
+        elements.push(
+          <Circle
+            key={week}
+            cx={cx}
+            cy={cy}
+            r={radius}
+            color={week < weeksLived ? LIVED_COLOR : REMAINING_COLOR}
+          />
+        );
+      }
     }
-    rowElements.push(
-      <View key={row} style={styles.dotRow}>
-        {dots}
-      </View>
-    );
-  }
+    return elements;
+  }, [weeksLived, totalWeeks, dotSize, rows, radius]);
 
-  return <>{rowElements}</>;
+  return (
+    <Canvas style={{ width: canvasWidth, height: canvasHeight }}>
+      {dots}
+    </Canvas>
+  );
 }
 
 function AppContent() {
@@ -286,9 +290,6 @@ const styles = StyleSheet.create({
   },
   grid: {
     paddingHorizontal: 24,
-  },
-  dotRow: {
-    flexDirection: "row",
   },
   dotLived: {
     backgroundColor: "rgba(255, 255, 255, 0.8)",
