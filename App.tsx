@@ -1,0 +1,360 @@
+import { useEffect, useState, useCallback, useRef } from "react";
+import { StatusBar } from "expo-status-bar";
+import {
+  StyleSheet,
+  Text,
+  View,
+  Platform,
+  Pressable,
+  TextInput,
+  Dimensions,
+  ScrollView,
+} from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+let ExtensionStorage: any = null;
+try {
+  ExtensionStorage =
+    require("@bacons/apple-targets").ExtensionStorage;
+} catch {}
+
+const APP_GROUP = "group.works.lucidsoft.mori";
+const TOTAL_LIFE_YEARS = 80;
+const TOTAL_WEEKS = TOTAL_LIFE_YEARS * 52;
+const COLS = 52;
+const SCREEN_WIDTH = Dimensions.get("window").width;
+const DOT_SIZE = Math.floor((SCREEN_WIDTH - 48) / COLS);
+
+function getWeeksLived(birthDate: Date): number {
+  const now = new Date();
+  const diff = now.getTime() - birthDate.getTime();
+  return Math.max(0, Math.floor(diff / (7 * 24 * 60 * 60 * 1000)));
+}
+
+function DotGrid({
+  weeksLived,
+  totalWeeks,
+}: {
+  weeksLived: number;
+  totalWeeks: number;
+}) {
+  const rows = Math.ceil(totalWeeks / COLS);
+  const rowElements = [];
+
+  for (let row = 0; row < rows; row++) {
+    const dots = [];
+    for (let col = 0; col < COLS; col++) {
+      const week = row * COLS + col;
+      if (week >= totalWeeks) break;
+      const lived = week < weeksLived;
+      dots.push(
+        <View
+          key={col}
+          style={[
+            styles.dot,
+            lived ? styles.dotLived : styles.dotRemaining,
+          ]}
+        />
+      );
+    }
+    rowElements.push(
+      <View key={row} style={styles.dotRow}>
+        {dots}
+      </View>
+    );
+  }
+
+  return <>{rowElements}</>;
+}
+
+export default function App() {
+  const [birthDate, setBirthDate] = useState<Date | null>(null);
+  const [showSetup, setShowSetup] = useState(false);
+  const [yearInput, setYearInput] = useState("");
+  const [monthInput, setMonthInput] = useState("");
+  const [dayInput, setDayInput] = useState("");
+  const [loading, setLoading] = useState(true);
+  const monthRef = useRef<TextInput>(null);
+  const dayRef = useRef<TextInput>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem("birthDate").then((val) => {
+      if (val) {
+        setBirthDate(new Date(parseInt(val)));
+      } else {
+        setShowSetup(true);
+      }
+      setLoading(false);
+    });
+  }, []);
+
+  const saveBirthDate = useCallback(() => {
+    const y = parseInt(yearInput);
+    const m = parseInt(monthInput);
+    const d = parseInt(dayInput);
+    if (!y || !m || !d || y < 1900 || y > 2025 || m < 1 || m > 12 || d < 1 || d > 31)
+      return;
+
+    const date = new Date(y, m - 1, d);
+    const timestamp = date.getTime();
+    setBirthDate(date);
+    setShowSetup(false);
+    AsyncStorage.setItem("birthDate", timestamp.toString());
+
+    if (ExtensionStorage && Platform.OS === "ios") {
+      const storage = new ExtensionStorage(APP_GROUP);
+      storage.set("birthDate", Math.floor(timestamp / 1000));
+      storage.set("lifeExpectancy", TOTAL_LIFE_YEARS);
+      ExtensionStorage.reloadWidget();
+    }
+  }, [yearInput, monthInput, dayInput]);
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
+      </View>
+    );
+  }
+
+  if (showSetup || !birthDate) {
+    return (
+      <View style={styles.container}>
+        <StatusBar style="light" />
+        <Text style={styles.title}>memento mori</Text>
+        <Text style={styles.subtitle}>remember, you will die.</Text>
+        <Text style={styles.prompt}>enter your birth date</Text>
+        <View style={styles.dateInputRow}>
+          <TextInput
+            style={styles.dateInput}
+            placeholder="YYYY"
+            placeholderTextColor="#333"
+            keyboardType="number-pad"
+            maxLength={4}
+            value={yearInput}
+            onChangeText={(t) => {
+              setYearInput(t);
+              if (t.length === 4) monthRef.current?.focus();
+            }}
+            returnKeyType="next"
+          />
+          <Text style={styles.dateSeparator}>/</Text>
+          <TextInput
+            ref={monthRef}
+            style={[styles.dateInput, styles.dateInputSmall]}
+            placeholder="MM"
+            placeholderTextColor="#333"
+            keyboardType="number-pad"
+            maxLength={2}
+            value={monthInput}
+            onChangeText={(t) => {
+              setMonthInput(t);
+              if (t.length === 2) dayRef.current?.focus();
+            }}
+            returnKeyType="next"
+          />
+          <Text style={styles.dateSeparator}>/</Text>
+          <TextInput
+            ref={dayRef}
+            style={[styles.dateInput, styles.dateInputSmall]}
+            placeholder="DD"
+            placeholderTextColor="#333"
+            keyboardType="number-pad"
+            maxLength={2}
+            value={dayInput}
+            onChangeText={setDayInput}
+            returnKeyType="done"
+            onSubmitEditing={saveBirthDate}
+          />
+        </View>
+        <Pressable style={styles.button} onPress={saveBirthDate}>
+          <Text style={styles.buttonText}>begin</Text>
+        </Pressable>
+      </View>
+    );
+  }
+
+  const weeksLived = getWeeksLived(birthDate);
+  const weeksRemaining = Math.max(0, TOTAL_WEEKS - weeksLived);
+  const percentLived = ((weeksLived / TOTAL_WEEKS) * 100).toFixed(1);
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="light" />
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <Text style={styles.title}>memento mori</Text>
+          <Text style={styles.stats}>
+            {weeksLived.toLocaleString()} weeks lived{" "}
+            <Text style={styles.statsLight}>
+              / {weeksRemaining.toLocaleString()} remaining
+            </Text>
+          </Text>
+          <Text style={styles.percent}>{percentLived}%</Text>
+        </View>
+        <View style={styles.grid}>
+          <DotGrid weeksLived={weeksLived} totalWeeks={TOTAL_WEEKS} />
+        </View>
+        <View style={styles.legend}>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, styles.dotLived]} />
+            <Text style={styles.legendText}>lived</Text>
+          </View>
+          <View style={styles.legendItem}>
+            <View style={[styles.legendDot, styles.dotRemaining]} />
+            <Text style={styles.legendText}>remaining</Text>
+          </View>
+        </View>
+        <Pressable
+          style={styles.resetButton}
+          onPress={() => {
+            setShowSetup(true);
+            setYearInput("");
+            setMonthInput("");
+            setDayInput("");
+          }}
+        >
+          <Text style={styles.resetText}>change birth date</Text>
+        </Pressable>
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0a0a0a",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  scrollContent: {
+    alignItems: "center",
+    paddingTop: 70,
+    paddingBottom: 40,
+  },
+  header: {
+    alignItems: "center",
+    marginBottom: 24,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "300",
+    color: "#e8e8e8",
+    letterSpacing: 4,
+    textTransform: "lowercase",
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: "#555",
+    letterSpacing: 2,
+    marginBottom: 40,
+  },
+  prompt: {
+    fontSize: 14,
+    color: "#666",
+    letterSpacing: 1,
+    marginBottom: 24,
+  },
+  stats: {
+    fontSize: 13,
+    color: "#888",
+    letterSpacing: 1,
+  },
+  statsLight: {
+    color: "#444",
+  },
+  percent: {
+    fontSize: 11,
+    color: "#555",
+    marginTop: 4,
+    fontVariant: ["tabular-nums"],
+  },
+  grid: {
+    paddingHorizontal: 24,
+  },
+  dotRow: {
+    flexDirection: "row",
+  },
+  dot: {
+    width: DOT_SIZE - 1,
+    height: DOT_SIZE - 1,
+    borderRadius: DOT_SIZE / 2,
+    margin: 0.5,
+  },
+  dotLived: {
+    backgroundColor: "rgba(255, 255, 255, 0.8)",
+  },
+  dotRemaining: {
+    backgroundColor: "rgba(255, 255, 255, 0.08)",
+  },
+  legend: {
+    flexDirection: "row",
+    gap: 20,
+    marginTop: 20,
+  },
+  legendItem: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  legendDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  legendText: {
+    fontSize: 11,
+    color: "#555",
+    letterSpacing: 1,
+  },
+  dateInputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 32,
+  },
+  dateInput: {
+    width: 80,
+    height: 48,
+    borderWidth: 1,
+    borderColor: "#222",
+    borderRadius: 8,
+    color: "#e8e8e8",
+    fontSize: 18,
+    textAlign: "center",
+    fontVariant: ["tabular-nums"],
+  },
+  dateInputSmall: {
+    width: 56,
+  },
+  dateSeparator: {
+    color: "#333",
+    fontSize: 20,
+  },
+  button: {
+    paddingHorizontal: 40,
+    paddingVertical: 14,
+    borderWidth: 1,
+    borderColor: "#333",
+    borderRadius: 8,
+  },
+  buttonText: {
+    color: "#e8e8e8",
+    fontSize: 14,
+    letterSpacing: 3,
+  },
+  resetButton: {
+    marginTop: 20,
+    padding: 12,
+  },
+  resetText: {
+    color: "#333",
+    fontSize: 11,
+    letterSpacing: 1,
+  },
+});

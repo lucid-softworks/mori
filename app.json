@@ -1,0 +1,68 @@
+{
+  "expo": {
+    "name": "mori",
+    "slug": "mori",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0a0a0a"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "works.lucidsoft.mori",
+      "appleTeamId": "3TH63SHTY2",
+      "entitlements": {
+        "com.apple.security.application-groups": [
+          "group.works.lucidsoft.mori",
+          "group.works.lucidsoft.mori"
+        ]
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0a0a0a"
+      },
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "package": "works.lucidsoft.mori"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "@bacons/apple-targets"
+    ],
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "works.lucidsoft.mori.widget",
+                  "targetName": "MoriWidget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.works.lucidsoft.mori"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "7e09c071-a959-4158-9da4-32373030e73e"
+      }
+    },
+    "owner": "lucid-softworks"
+  }
+}
