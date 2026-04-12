@@ -246,6 +246,7 @@ function AppContent() {
         <Pressable
           style={styles.resetButton}
           onPress={() => {
+            setBirthDate(null);
             setShowSetup(true);
             setYearInput("");
             setMonthInput("");
