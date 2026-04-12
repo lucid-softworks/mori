@@ -123,7 +123,7 @@ function AppContent() {
       const storage = new ExtensionStorage(APP_GROUP);
       storage.set("birthDate", Math.floor(timestamp / 1000));
       storage.set("lifeExpectancy", TOTAL_LIFE_YEARS);
-      ExtensionStorage.reloadWidget();
+      ExtensionStorage.reloadWidget("MoriWidget");
     }
   }, [yearInput, monthInput, dayInput]);
 
