@@ -12,6 +12,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import * as Haptics from "expo-haptics";
 import { Canvas, Circle, vec } from "@shopify/react-native-skia";
 
 let ExtensionStorage: any = null;
@@ -115,6 +116,7 @@ function AppContent() {
 
     const date = new Date(y, m - 1, d);
     const timestamp = date.getTime();
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     setBirthDate(date);
     setShowSetup(false);
     AsyncStorage.setItem("birthDate", timestamp.toString());
