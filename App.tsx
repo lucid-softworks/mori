@@ -90,14 +90,20 @@ function AppContent() {
   const dotSize = Math.floor((width - 48) / COLS);
 
   useEffect(() => {
-    AsyncStorage.getItem("birthDate").then((val) => {
-      if (val) {
-        setBirthDate(new Date(parseInt(val)));
-      } else {
+    AsyncStorage.getItem("birthDate")
+      .then((val) => {
+        if (val) {
+          setBirthDate(new Date(parseInt(val)));
+        } else {
+          setShowSetup(true);
+        }
+      })
+      .catch(() => {
         setShowSetup(true);
-      }
-      setLoading(false);
-    });
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
   const saveBirthDate = useCallback(() => {
