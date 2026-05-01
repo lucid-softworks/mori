@@ -1,1 +1,33 @@
+# os
 .DS_Store
+*.log
+
+# dependencies
+node_modules/
+
+# build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# expo / metro
+.expo/
+.expo-shared/
+web-build/
+.metro-health-check*
+
+# ios
+ios/Pods/
+ios/build/
+ios/.xcode.env.local
+*.xcuserstate
+*.xcuserdatad/
+
+# env
+.env
+.env.local
+.env.*.local
+
+# editors
+.vscode/
+.idea/
